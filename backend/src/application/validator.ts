@@ -105,3 +105,71 @@ export const validateCandidateData = (data: any) => {
         validateCV(data.cv);
     }
 };
+
+export const validatePositionId = (id: any): number => {
+    // Convertir a número si es string
+    const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
+    
+    // Validar que sea un número
+    if (typeof numericId !== 'number' || isNaN(numericId)) {
+        throw new Error('El ID de posición proporcionado no es válido');
+    }
+    
+    // Validar que sea un número entero positivo
+    if (!Number.isInteger(numericId) || numericId <= 0) {
+        throw new Error('El ID de posición debe ser un número entero positivo');
+    }
+    
+    return numericId;
+};
+
+export const validateCandidateId = (id: any): number => {
+    // Convertir a número si es string
+    const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
+    
+    // Validar que sea un número
+    if (typeof numericId !== 'number' || isNaN(numericId)) {
+        throw new Error('El ID de candidato proporcionado no es válido');
+    }
+    
+    // Validar que sea un número entero positivo
+    if (!Number.isInteger(numericId) || numericId <= 0) {
+        throw new Error('El ID de candidato debe ser un número entero positivo');
+    }
+    
+    return numericId;
+};
+
+export const validateApplicationId = (id: any): number => {
+    // Convertir a número si es string
+    const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
+    
+    // Validar que sea un número
+    if (typeof numericId !== 'number' || isNaN(numericId)) {
+        throw new Error('El ID de aplicación proporcionado no es válido');
+    }
+    
+    // Validar que sea un número entero positivo
+    if (!Number.isInteger(numericId) || numericId <= 0) {
+        throw new Error('El ID de aplicación debe ser un número entero positivo');
+    }
+    
+    return numericId;
+};
+
+export const validateInterviewStepId = (id: any): number => {
+    // Convertir a número si es string
+    const numericId = typeof id === 'string' ? parseInt(id, 10) : id;
+    
+    // Validar que sea un número
+    if (typeof numericId !== 'number' || isNaN(numericId)) {
+        throw new Error('El ID de etapa proporcionado no es válido');
+    }
+    
+    // Validar que sea un número entero positivo
+    if (!Number.isInteger(numericId) || numericId <= 0) {
+        throw new Error('El ID de etapa debe ser un número entero positivo');
+    }
+    
+    return numericId;
+};

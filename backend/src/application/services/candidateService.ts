@@ -1,8 +1,9 @@
 import { Candidate } from '../../domain/models/Candidate';
-import { validateCandidateData } from '../validator';
+import { validateCandidateData, validateCandidateId, validateApplicationId, validateInterviewStepId } from '../validator';
 import { Education } from '../../domain/models/Education';
 import { WorkExperience } from '../../domain/models/WorkExperience';
 import { Resume } from '../../domain/models/Resume';
+import { Application } from '../../domain/models/Application';
 
 export const addCandidate = async (candidateData: any) => {
     try {
@@ -62,4 +63,39 @@ export const findCandidateById = async (id: number): Promise<Candidate | null> =
         console.error('Error al buscar el candidato:', error);
         throw new Error('Error al recuperar el candidato');
     }
+};
+
+export const updateCandidateStage = async (
+    candidateId: number,
+    applicationId: number,
+    interviewStepId: number
+) => {
+    // Validar IDs
+    validateCandidateId(candidateId);
+    validateApplicationId(applicationId);
+    validateInterviewStepId(interviewStepId);
+    
+    // Verificar que el candidato existe
+    const candidate = await Candidate.findOne(candidateId);
+    if (!candidate) {
+        throw new Error('No se encontró el candidato con el ID proporcionado');
+    }
+    
+    // Verificar que la aplicación existe y pertenece al candidato
+    const application = await Application.findOne(applicationId);
+    if (!application) {
+        throw new Error('No se encontró la aplicación con el ID proporcionado');
+    }
+    
+    if (application.candidateId !== candidateId) {
+        throw new Error('La aplicación no pertenece al candidato especificado');
+    }
+    
+    // Actualizar la etapa usando el modelo
+    const updatedApplication = await Application.updateInterviewStep(
+        applicationId,
+        interviewStepId
+    );
+    
+    return updatedApplication;
 };

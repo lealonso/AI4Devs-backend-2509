@@ -152,6 +152,218 @@ paths:
           description: Bad request (invalid input data)
         '500':
           description: Internal server error
+  /candidates/{id}/stage:
+    put:
+      summary: Update candidate interview stage
+      description: Updates the current interview stage for a specific candidate's application. This endpoint allows recruiters to move candidates through the interview process (e.g., when dragging a card in a Kanban board).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the candidate
+          schema:
+            type: integer
+            minimum: 1
+            example: 5
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - applicationId
+                - interviewStepId
+              properties:
+                applicationId:
+                  type: integer
+                  description: ID of the application to update
+                  minimum: 1
+                  example: 1
+                interviewStepId:
+                  type: integer
+                  description: ID of the new interview stage
+                  minimum: 1
+                  example: 3
+            example:
+              applicationId: 1
+              interviewStepId: 3
+      responses:
+        '200':
+          description: Stage updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        description: ID of the application
+                        example: 1
+                      candidateId:
+                        type: integer
+                        description: ID of the candidate
+                        example: 5
+                      positionId:
+                        type: integer
+                        description: ID of the position
+                        example: 2
+                      applicationDate:
+                        type: string
+                        format: date-time
+                        description: Date when the candidate applied
+                        example: "2024-01-15T10:30:00.000Z"
+                      notes:
+                        type: string
+                        nullable: true
+                        description: Notes about the application
+                        example: "Candidato prometedor"
+                      currentInterviewStep:
+                        type: object
+                        description: Information about the new interview stage
+                        properties:
+                          id:
+                            type: integer
+                            description: ID of the interview step
+                            example: 3
+                          name:
+                            type: string
+                            description: Name of the interview step
+                            example: "Entrevista Técnica"
+                          orderIndex:
+                            type: integer
+                            description: Order of the step in the interview flow
+                            example: 2
+                          interviewFlowId:
+                            type: integer
+                            description: ID of the interview flow
+                            example: 1
+              example:
+                success: true
+                data:
+                  id: 1
+                  candidateId: 5
+                  positionId: 2
+                  applicationDate: "2024-01-15T10:30:00.000Z"
+                  notes: "Candidato prometedor"
+                  currentInterviewStep:
+                    id: 3
+                    name: "Entrevista Técnica"
+                    orderIndex: 2
+                    interviewFlowId: 1
+        '400':
+          description: Bad request (invalid input data or validation error)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - INVALID_CANDIDATE_ID
+                          - INVALID_APPLICATION_ID
+                          - INVALID_INTERVIEW_STEP_ID
+                          - MISSING_REQUIRED_FIELDS
+                          - STEP_NOT_IN_FLOW
+                          - VALIDATION_ERROR
+                      message:
+                        type: string
+              examples:
+                invalidCandidateId:
+                  value:
+                    success: false
+                    error:
+                      code: INVALID_CANDIDATE_ID
+                      message: "El ID de candidato proporcionado no es válido"
+                missingFields:
+                  value:
+                    success: false
+                    error:
+                      code: MISSING_REQUIRED_FIELDS
+                      message: "Los campos 'applicationId' y 'interviewStepId' son requeridos"
+                stepNotInFlow:
+                  value:
+                    success: false
+                    error:
+                      code: STEP_NOT_IN_FLOW
+                      message: "La etapa especificada no pertenece al flujo de entrevista de la posición"
+        '404':
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - CANDIDATE_NOT_FOUND
+                          - APPLICATION_NOT_FOUND
+                          - INTERVIEW_STEP_NOT_FOUND
+                      message:
+                        type: string
+              examples:
+                candidateNotFound:
+                  value:
+                    success: false
+                    error:
+                      code: CANDIDATE_NOT_FOUND
+                      message: "No se encontró el candidato con el ID proporcionado"
+                applicationNotFound:
+                  value:
+                    success: false
+                    error:
+                      code: APPLICATION_NOT_FOUND
+                      message: "No se encontró la aplicación con el ID proporcionado o no pertenece al candidato especificado"
+                stepNotFound:
+                  value:
+                    success: false
+                    error:
+                      code: INTERVIEW_STEP_NOT_FOUND
+                      message: "No se encontró la etapa con el ID proporcionado"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        example: "INTERNAL_SERVER_ERROR"
+                      message:
+                        type: string
+                        example: "Error interno del servidor"
+              example:
+                success: false
+                error:
+                  code: INTERNAL_SERVER_ERROR
+                  message: "Error interno del servidor"
   /upload:
     post:
       summary: Upload a file
@@ -185,4 +397,199 @@ paths:
           description: Invalid file type, only PDF and DOCX are allowed
         '500':
           description: Error during the file upload process
+  /positions/{id}/candidates:
+    get:
+      summary: Get candidates in process for a position
+      description: Retrieves all candidates currently in the selection process for a specific position. Returns information suitable for a Kanban board view, including candidate name, current interview step, and average interview score.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the position
+          schema:
+            type: integer
+            minimum: 1
+            example: 1
+      responses:
+        '200':
+          description: Successfully retrieved candidates for the position
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        applicationId:
+                          type: integer
+                          description: ID of the application
+                          example: 1
+                        candidateId:
+                          type: integer
+                          description: ID of the candidate
+                          example: 5
+                        fullName:
+                          type: string
+                          description: Full name of the candidate (firstName + lastName)
+                          example: "Juan Pérez García"
+                        email:
+                          type: string
+                          description: Email address of the candidate
+                          example: "juan.perez@example.com"
+                        currentInterviewStep:
+                          type: object
+                          nullable: true
+                          description: Information about the current interview step
+                          properties:
+                            id:
+                              type: integer
+                              description: ID of the interview step
+                              example: 3
+                            name:
+                              type: string
+                              description: Name of the interview step
+                              example: "Entrevista Técnica"
+                            orderIndex:
+                              type: integer
+                              description: Order of the step in the interview flow
+                              example: 2
+                        averageScore:
+                          type: number
+                          nullable: true
+                          description: Average score from all interviews with a score (null if no interviews with score)
+                          example: 8.5
+                        totalInterviews:
+                          type: integer
+                          description: Total number of interviews conducted
+                          example: 2
+                        applicationDate:
+                          type: string
+                          format: date-time
+                          description: Date when the candidate applied
+                          example: "2024-01-15T10:30:00.000Z"
+                        lastInterviewDate:
+                          type: string
+                          format: date-time
+                          nullable: true
+                          description: Date of the most recent interview (null if no interviews)
+                          example: "2024-01-20T14:00:00.000Z"
+                  meta:
+                    type: object
+                    properties:
+                      positionId:
+                        type: integer
+                        description: ID of the position
+                        example: 1
+                      totalCandidates:
+                        type: integer
+                        description: Total number of candidates in process
+                        example: 2
+              example:
+                success: true
+                data:
+                  - applicationId: 1
+                    candidateId: 5
+                    fullName: "Juan Pérez García"
+                    email: "juan.perez@example.com"
+                    currentInterviewStep:
+                      id: 3
+                      name: "Entrevista Técnica"
+                      orderIndex: 2
+                    averageScore: 8.5
+                    totalInterviews: 2
+                    applicationDate: "2024-01-15T10:30:00.000Z"
+                    lastInterviewDate: "2024-01-20T14:00:00.000Z"
+                  - applicationId: 2
+                    candidateId: 7
+                    fullName: "María López Sánchez"
+                    email: "maria.lopez@example.com"
+                    currentInterviewStep:
+                      id: 2
+                      name: "Entrevista HR"
+                      orderIndex: 1
+                    averageScore: null
+                    totalInterviews: 0
+                    applicationDate: "2024-01-16T09:15:00.000Z"
+                    lastInterviewDate: null
+                meta:
+                  positionId: 1
+                  totalCandidates: 2
+        '400':
+          description: Bad request (invalid position ID)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        example: "INVALID_POSITION_ID"
+                      message:
+                        type: string
+                        example: "El ID de posición proporcionado no es válido"
+              example:
+                success: false
+                error:
+                  code: "INVALID_POSITION_ID"
+                  message: "El ID de posición proporcionado no es válido"
+        '404':
+          description: Position not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        example: "POSITION_NOT_FOUND"
+                      message:
+                        type: string
+                        example: "No se encontró la posición con el ID proporcionado"
+              example:
+                success: false
+                error:
+                  code: "POSITION_NOT_FOUND"
+                  message: "No se encontró la posición con el ID proporcionado"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        example: "INTERNAL_SERVER_ERROR"
+                      message:
+                        type: string
+                        example: "Error interno del servidor"
+              example:
+                success: false
+                error:
+                  code: "INTERNAL_SERVER_ERROR"
+                  message: "Error interno del servidor"
 
